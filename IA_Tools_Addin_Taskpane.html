@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IA Sampling Tool</title>
+<!-- Office JS API -->
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<!-- SheetJS for export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;600&display=swap');
+  :root {
+    --navy:#0D1B2A; --blue:#1C4F8A; --blueMid:#2563EB;
+    --gold:#B8860B; --goldLt:#F0C040; --teal:#0F766E;
+    --red:#B91C1C;  --green:#15803D; --slate:#334155;
+    --slateL:#64748B; --mist:#E8EEF6; --mistD:#CBD5E8;
+    --white:#FFFFFF; --snow:#F8FAFC; --ink:#0F172A;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans','Segoe UI',sans-serif; background:var(--snow); color:var(--ink); font-size:12px; height:100vh; overflow:hidden; display:flex; flex-direction:column; }
+  button { font-family:inherit; cursor:pointer; }
+  input,select { font-family:inherit; }
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:2px; }
+
+  /* HEADER */
+  #hdr {
+    background:linear-gradient(135deg,var(--navy),#1A3A5C);
+    padding:10px 14px; flex-shrink:0;
+    display:flex; align-items:center; gap:8px;
+  }
+  #hdr-icon { width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--gold),var(--goldLt));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:var(--navy); }
+  #hdr-text .t1 { font-size:11.5px;font-weight:800;color:#fff;line-height:1.1; }
+  #hdr-text .t2 { font-size:8.5px;color:var(--goldLt); }
+
+  /* TABS */
+  #tabs { display:flex; background:var(--navy); padding:0 8px; flex-shrink:0; }
+  .tab { padding:7px 10px;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.45);border:none;background:transparent;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s; }
+  .tab.active { color:#fff;border-bottom-color:var(--goldLt); }
+
+  /* STATUS */
+  #status { padding:4px 12px;font-size:10px;background:#1A2E45;color:var(--slateL);flex-shrink:0;min-height:22px;display:flex;align-items:center;gap:4px; }
+  .spin { animation:spin 1s linear infinite;display:inline-block; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* SCROLL BODY */
+  #body { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+
+  /* PANEL */
+  .panel { background:var(--white);border-radius:8px;border:1.5px solid var(--mistD);overflow:hidden; }
+  .panel-hdr {
+    padding:6px 12px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+    background:linear-gradient(90deg,rgba(28,79,138,.12),transparent);
+    border-bottom:1px solid var(--mistD); color:var(--blue);
+    display:flex;align-items:center;gap:6px;
+  }
+  .panel-hdr .badge { width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,var(--blue),var(--blueMid));display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff; }
+  .panel-body { padding:10px 12px; }
+
+  /* SOURCE SECTION */
+  .src-info { padding:8px 10px;border-radius:6px;background:var(--snow);border:1.5px solid var(--mistD);font-size:10.5px;color:var(--slateL);text-align:center; }
+  .src-info.loaded { background:rgba(21,128,61,.06);border-color:rgba(21,128,61,.25);color:var(--green); }
+  .btn-load { width:100%;padding:8px;border-radius:6px;border:none;margin-top:8px;background:linear-gradient(135deg,var(--blue),var(--blueMid));color:#fff;font-size:11px;font-weight:700;transition:all .2s; }
+  .btn-load:hover { filter:brightness(1.1); }
+
+  /* KPI ROW */
+  .kpi-row { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+  .kpi { background:var(--snow);border-radius:6px;padding:7px 10px;border-top:2px solid var(--mistD); }
+  .kpi .kl { font-size:9px;color:var(--slateL);font-weight:600;text-transform:uppercase;letter-spacing:.4px; }
+  .kpi .kv { font-size:16px;font-weight:800;color:var(--navy);line-height:1.1; }
+
+  /* METHOD GRID */
+  .method-grid { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+  .mc { padding:7px 9px;border-radius:6px;cursor:pointer;border:1.5px solid var(--mistD);background:var(--snow);transition:all .15s;text-align:left; }
+  .mc.active { border-color:var(--blueMid);background:rgba(37,99,235,.07); }
+  .mc .mc-top { display:flex;align-items:center;gap:5px;margin-bottom:2px; }
+  .mc-icon { width:18px;height:18px;border-radius:3px;background:var(--mist);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--slateL);font-family:monospace;flex-shrink:0; }
+  .mc.active .mc-icon { background:var(--blueMid);color:#fff; }
+  .mc-name { font-size:10px;font-weight:700;color:var(--slate);flex:1; }
+  .mc.active .mc-name { color:var(--navy); }
+  .mc-on { font-size:8px;background:var(--blueMid);color:#fff;border-radius:6px;padding:1px 4px;font-weight:700;display:none; }
+  .mc.active .mc-on { display:inline; }
+  .mc-short { font-size:9px;color:var(--slateL);padding-left:23px;line-height:1.35; }
+
+  /* PARAMS */
+  .pg { background:var(--snow);border-radius:7px;border:1.5px solid var(--mistD);overflow:hidden;margin-bottom:8px; }
+  .pg:last-child { margin-bottom:0; }
+  .pg-title { padding:5px 10px;font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-bottom:1px solid var(--mistD); }
+  .pg-fields { padding:8px 10px;display:flex;flex-direction:column;gap:7px; }
+  .fl { font-size:9.5px;font-weight:600;color:var(--slate);margin-bottom:2px; }
+  .fi { width:100%;padding:5px 8px;font-size:11px;border:1.5px solid var(--mistD);border-radius:5px;background:var(--white);color:var(--ink);outline:none;font-family:'IBM Plex Mono',monospace; }
+  .fi:focus { border-color:var(--blueMid); }
+  .fs { width:100%;padding:5px 8px;font-size:11px;border:1.5px solid var(--mistD);border-radius:5px;background:var(--white);color:var(--slateL);outline:none; }
+  .fs.hv { color:var(--ink); }
+
+  /* ACTIONS */
+  .btn-run { width:100%;padding:9px;border-radius:7px;border:none;background:linear-gradient(135deg,var(--green),#166534);color:#fff;font-size:11px;font-weight:800;letter-spacing:.3px;transition:all .2s;margin-bottom:6px; }
+  .btn-run:disabled { background:var(--slateL);cursor:not-allowed; }
+  .btn-run:not(:disabled):hover { filter:brightness(1.08); }
+  .btn-row2 { display:grid;grid-template-columns:1fr 1fr;gap:6px; }
+  .btn-exp { padding:8px;border-radius:6px;border:none;background:linear-gradient(135deg,var(--gold),#92610A);color:#fff;font-size:10px;font-weight:700; }
+  .btn-exp:disabled { background:var(--mist);color:var(--slateL);cursor:not-allowed; }
+  .btn-clr { padding:8px;border-radius:6px;border:1.5px solid var(--mistD);background:var(--snow);color:var(--slate);font-size:10px;font-weight:600; }
+
+  /* RESULT STRIP */
+  .rs { background:rgba(21,128,61,.07);border:1.5px solid rgba(21,128,61,.2);border-radius:6px;padding:8px 10px;display:none;margin-top:8px; }
+  .rs.vis { display:block; }
+  .rs .rt { font-size:10px;font-weight:700;color:var(--green);margin-bottom:5px; }
+  .rs-grid { display:grid;grid-template-columns:1fr 1fr;gap:3px; }
+  .rs-item .rl { font-size:9px;color:var(--slateL); }
+  .rs-item .rv { font-size:10px;font-weight:700;color:var(--navy); }
+
+  /* RESULTS TABLE */
+  .tbl-wrap { overflow-x:auto;border-radius:6px;border:1px solid var(--mistD);max-height:400px;overflow-y:auto; }
+  table { width:100%;border-collapse:collapse;font-size:10px; }
+  thead th { background:var(--navy);padding:6px 8px;color:var(--mistD);font-weight:700;text-align:left;white-space:nowrap;font-size:9px;position:sticky;top:0; }
+  tbody tr:nth-child(even){background:var(--snow)} tbody tr:nth-child(odd){background:var(--white)}
+  tbody tr{border-bottom:1px solid var(--mistD)}
+  tbody td{padding:5px 8px;color:var(--slate);white-space:nowrap;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  tbody td.mc2{color:var(--blue);font-weight:600}
+
+  /* ANALYSIS */
+  .col-badge { display:inline-block;padding:1px 5px;border-radius:3px;font-size:9px;font-weight:700; }
+  .empty { padding:32px;text-align:center;color:var(--slateL); }
+  .empty .ei { font-size:24px;margin-bottom:8px; }
+  .empty .et { font-size:11px;font-weight:600;color:var(--navy); }
+
+  /* GUIDE */
+  .step-card { background:var(--white);border-radius:8px;border:1.5px solid var(--mistD);padding:10px 12px;display:flex;gap:10px; }
+  .sn { width:30px;height:30px;border-radius:7px;flex-shrink:0;background:linear-gradient(135deg,var(--blue),var(--blueMid));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#fff;font-family:monospace; }
+  .st { font-size:11px;font-weight:700;color:var(--navy);margin-bottom:3px; }
+  .sb { font-size:10px;color:var(--slate);line-height:1.55; }
+</style>
+</head>
+<body>
+
+<div id="hdr">
+  <div id="hdr-icon">A</div>
+  <div id="hdr-text"><div class="t1">IA Sampling Tool</div><div class="t2">Internal Audit · v2.0</div></div>
+</div>
+
+<div id="tabs">
+  <button class="tab active" data-tab="main">Sampling</button>
+  <button class="tab" data-tab="analysis">Analysis</button>
+  <button class="tab" data-tab="results">Results</button>
+  <button class="tab" data-tab="guide">Guide</button>
+</div>
+
+<div id="status">Ready — click "Load from Sheet" to begin</div>
+
+<div id="body">
+
+  <!-- ── MAIN TAB ── -->
+  <div class="tab-panel active" id="tab-main">
+
+    <!-- SOURCE -->
+    <div class="panel">
+      <div class="panel-hdr"><div class="badge">A</div>Data Source</div>
+      <div class="panel-body">
+        <div class="src-info" id="src-info">No data loaded — click button below to read active sheet</div>
+        <button class="btn-load" onclick="loadFromSheet()">📊  Load from Active Excel Sheet</button>
+        <div class="kpi-row" style="margin-top:8px">
+          <div class="kpi" style="border-top-color:var(--blue)"><div class="kl">Records</div><div class="kv" id="kpi-r">–</div></div>
+          <div class="kpi" style="border-top-color:var(--navy)"><div class="kl">Columns</div><div class="kv" id="kpi-c">–</div></div>
+          <div class="kpi" style="border-top-color:var(--teal)"><div class="kl">Numeric</div><div class="kv" id="kpi-n">–</div></div>
+          <div class="kpi" style="border-top-color:var(--gold)"><div class="kl">Text</div><div class="kv" id="kpi-t">–</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METHODS -->
+    <div class="panel">
+      <div class="panel-hdr"><div class="badge">C</div>Sampling Methods <span style="margin-left:auto;font-size:9px;font-weight:400;color:var(--slateL)">Click to activate</span></div>
+      <div class="panel-body"><div class="method-grid" id="mc-grid"></div></div>
+    </div>
+
+    <!-- PARAMS -->
+    <div class="panel">
+      <div class="panel-hdr"><div class="badge">D</div>Parameters <span id="d-sub" style="margin-left:auto;font-size:9px;font-weight:400;color:var(--slateL)">Select methods above</span></div>
+      <div class="panel-body" id="params-panel">
+        <div style="padding:14px;text-align:center;color:var(--slateL);font-size:10.5px;background:var(--snow);border-radius:6px;border:1.5px dashed var(--mistD)">
+          Select sampling methods in Section C to configure parameters
+        </div>
+      </div>
+    </div>
+
+    <!-- EXECUTE -->
+    <div class="panel">
+      <div class="panel-hdr"><div class="badge">E</div>Execute</div>
+      <div class="panel-body">
+        <button class="btn-run" id="btn-run" onclick="runSampling()" disabled>▶  RUN SAMPLING ENGINE</button>
+        <div class="btn-row2">
+          <button class="btn-exp" id="btn-exp" onclick="exportToNewSheet()" disabled>📄 Write to Sheet</button>
+          <button class="btn-clr" onclick="clearAll()">✕ Clear</button>
+        </div>
+        <div class="rs" id="rs">
+          <div class="rt">✓ SAMPLE COMPLETE</div>
+          <div class="rs-grid">
+            <div class="rs-item"><div class="rl">Sample</div><div class="rv" id="rs-n">–</div></div>
+            <div class="rs-item"><div class="rl">Population</div><div class="rv" id="rs-p">–</div></div>
+            <div class="rs-item"><div class="rl">Coverage</div><div class="rv" id="rs-cov">–</div></div>
+            <div class="rs-item"><div class="rl">Methods</div><div class="rv" id="rs-m" style="font-size:8.5px">–</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ANALYSIS TAB ── -->
+  <div class="tab-panel" id="tab-analysis" style="display:none">
+    <div id="an-empty" class="empty"><div class="ei">📊</div><div class="et">No data loaded</div><div style="font-size:10px;margin-top:4px">Load from sheet in the Sampling tab</div></div>
+    <div id="an-content" style="display:none">
+      <div class="kpi-row" id="an-kpis" style="margin-bottom:10px"></div>
+      <div class="panel">
+        <div class="panel-hdr">Column Analysis</div>
+        <div style="overflow-x:auto">
+          <table><thead><tr><th>Column</th><th>Type</th><th>Non-Null</th><th>Nulls</th><th>Sum / Unique</th></tr></thead>
+          <tbody id="an-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS TAB ── -->
+  <div class="tab-panel" id="tab-results" style="display:none">
+    <div id="res-empty" class="empty"><div class="ei">🎯</div><div class="et">No sample yet</div><div style="font-size:10px;margin-top:4px">Run the sampling engine first</div></div>
+    <div id="res-content" style="display:none">
+      <div class="kpi-row" id="res-kpis" style="margin-bottom:10px"></div>
+      <div class="panel">
+        <div class="panel-hdr">Sampled Records <span id="res-count" style="margin-left:auto;font-weight:400;font-size:9px"></span></div>
+        <div class="tbl-wrap"><table><thead><tr id="res-thead"></tr></thead><tbody id="res-tbody"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── GUIDE TAB ── -->
+  <div class="tab-panel" id="tab-guide" style="display:none">
+    <div style="padding:10px 12px;border-radius:8px;background:linear-gradient(135deg,var(--navy),#1A3A5C);color:#fff;margin-bottom:10px">
+      <div style="font-size:12px;font-weight:800;margin-bottom:4px">IA Tools Add-in — User Guide</div>
+      <div style="font-size:9.5px;color:var(--mistD);line-height:1.55">IIA GAAS-compliant sampling for internal audit engagements. All processing is in-memory — your data stays in Excel.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="step-card"><div class="sn">01</div><div><div class="st">Load from Active Sheet</div><div class="sb">Open the workbook containing your transaction data. Navigate to the sheet with headers in Row 1. Click "Load from Active Excel Sheet" — the tool reads all data instantly.</div></div></div>
+      <div class="step-card"><div class="sn">02</div><div><div class="st">Select Methods (Section C)</div><div class="sb">Click one or more method cards to activate them. Section D updates dynamically — only relevant parameter fields appear for your selected methods.</div></div></div>
+      <div class="step-card"><div class="sn">03</div><div><div class="st">Configure Parameters (Section D)</div><div class="sb">Column dropdowns are auto-populated from your data. For Attribute sampling, select the category column first — a value dropdown then appears.</div></div></div>
+      <div class="step-card"><div class="sn">04</div><div><div class="st">Run & Export</div><div class="sb">Click RUN SAMPLING ENGINE. Results appear in the Results tab. Click "Write to Sheet" to create a new sheet named "IA_Sample" in the current workbook with full audit metadata.</div></div></div>
+      <div style="padding:10px 12px;border-radius:6px;background:rgba(15,118,110,.08);border:1.5px solid rgba(15,118,110,.2);font-size:9.5px;color:var(--teal);line-height:1.55">
+        <strong>IIA Reference:</strong> Sampling methods follow IPPF Standard 2320 – Analysis and Evaluation. Engagement supervisor review required before inclusion in working papers.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /body -->
+
+<script>
+/* ═══ OFFICE INITIALIZATION ═══ */
+Office.onReady(info => {
+  if (info.host === Office.HostType.Excel) {
+    buildMethodCards();
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+    setStatus("Ready — click Load from Active Excel Sheet to begin", "idle");
+  }
+});
+
+/* ═══ DATA ═══ */
+const METHODS = [
+  { id:"random",     icon:"◎", label:"Random",        short:"Equal probability random selection",       params:["sampleN","seed"] },
+  { id:"systematic", icon:"≡", label:"Systematic",    short:"Every Kth item from a random start",       params:["sampleN","seed"] },
+  { id:"mus",        icon:"$", label:"Monetary Unit", short:"Probability proportional to value (PPS)",  params:["sampleN","numericCol","seed"] },
+  { id:"topN",       icon:"▲", label:"Top-N",         short:"Highest N by numeric column",              params:["nValue","numericCol"] },
+  { id:"bottomN",    icon:"▼", label:"Bottom-N",      short:"Lowest N by numeric column",               params:["nValue","numericCol"] },
+  { id:"attribute",  icon:"⊞", label:"Attribute",     short:"Filter by category / text column",         params:["attrCol","attrVal","sampleN"] },
+  { id:"dateRange",  icon:"◷", label:"Date Range",    short:"Within a specific date window",            params:["dateCol","dateFrom","dateTo","sampleN"] },
+  { id:"valueRange", icon:"◈", label:"Value Range",   short:"Within a monetary band",                   params:["numericCol","valueMin","valueMax","sampleN"] },
+  { id:"stratified", icon:"⊟", label:"Stratified",    short:"Proportional across category strata",      params:["attrCol","sampleN","seed"] },
+];
+const PARAM_META = {
+  sampleN:{label:"Sample Size (n)",type:"number",placeholder:"e.g. 30"},
+  nValue: {label:"Top/Bottom N",  type:"number",placeholder:"e.g. 10"},
+  seed:   {label:"Random Seed",   type:"number",placeholder:"auto"},
+  numericCol:{label:"Numeric Col",type:"numCol"},
+  attrCol:   {label:"Category Col",type:"textCol"},
+  attrVal:   {label:"Filter Value",type:"text",placeholder:"e.g. CASH"},
+  dateCol:   {label:"Date Column", type:"dateCol"},
+  dateFrom:  {label:"Date From",   type:"date",placeholder:"YYYY-MM-DD"},
+  dateTo:    {label:"Date To",     type:"date",placeholder:"YYYY-MM-DD"},
+  valueMin:  {label:"Min Value",   type:"number",placeholder:"e.g. 1000"},
+  valueMax:  {label:"Max Value",   type:"number",placeholder:"e.g. 50000"},
+};
+const PARAM_GROUPS = [
+  {title:"Size & Seed",       color:"var(--blue)", keys:["sampleN","nValue","seed"]},
+  {title:"Column Selection",  color:"var(--teal)", keys:["numericCol","attrCol","dateCol"]},
+  {title:"Filter Criteria",   color:"var(--gold)", keys:["attrVal","dateFrom","dateTo","valueMin","valueMax"]},
+];
+
+let S = {
+  rows:[], columns:[], numericCols:[], textCols:[], dateCols:[], uniqueVals:{},
+  activeMethods:[], params:{sampleN:"30",nValue:"10",seed:"",numericCol:"",attrCol:"",dateCol:"",attrVal:"",dateFrom:"",dateTo:"",valueMin:"",valueMax:""},
+  sample:[], sampleMethods:[], filteredCount:0, sampleSeed:0,
+};
+
+function switchTab(id) {
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===id));
+  document.querySelectorAll(".tab-panel").forEach(p=>p.style.display=p.id==="tab-"+id?"flex":"none");
+  document.querySelectorAll(".tab-panel").forEach(p=>{if(p.id==="tab-"+id)p.style.flexDirection="column"});
+}
+
+function setStatus(text, type) {
+  const el=document.getElementById("status");
+  const c={idle:"var(--slateL)",loading:"var(--blueMid)",success:"var(--green)",error:"var(--red)"};
+  el.style.color=c[type]||c.idle;
+  el.innerHTML=type==="loading"?`<span class="spin">⟳</span> ${text}`:text;
+}
+
+/* ═══ LOAD FROM EXCEL SHEET ═══ */
+async function loadFromSheet() {
+  setStatus("Reading active sheet…", "loading");
+  try {
+    await Excel.run(async ctx => {
+      const sheet = ctx.workbook.worksheets.getActiveWorksheet();
+      const range = sheet.getUsedRange();
+      range.load(["values","rowCount","columnCount"]);
+      await ctx.sync();
+
+      const raw = range.values;
+      if (!raw || raw.length < 2) throw new Error("Sheet appears empty or has no data rows.");
+
+      const headers = raw[0].map(h => String(h||"").trim()).filter(Boolean);
+      const rows = [];
+      for (let i=1;i<raw.length;i++) {
+        const obj={};
+        headers.forEach((h,j)=>{ obj[h]=raw[i][j]; });
+        rows.push(obj);
+      }
+
+      S.rows=rows; S.columns=headers;
+      analyzeData();
+      updateSourceUI(sheet.name, rows.length, headers.length);
+      renderAnalysis();
+      if (!S.params.numericCol) S.params.numericCol=S.numericCols[0]||"";
+      if (!S.params.attrCol)    S.params.attrCol=S.textCols[0]||"";
+      if (!S.params.dateCol)    S.params.dateCol=S.dateCols[0]||"";
+      renderParams();
+      document.getElementById("btn-run").disabled=false;
+      setStatus(`✓ Loaded ${rows.length.toLocaleString()} records from "${sheet.name}"`, "success");
+    });
+  } catch(err) { setStatus("Error: " + (err.message||err), "error"); }
+}
+
+function updateSourceUI(sheetName, nRows, nCols) {
+  const si=document.getElementById("src-info");
+  si.className="src-info loaded";
+  si.textContent=`✓ "${sheetName}" — ${nRows.toLocaleString()} rows, ${nCols} columns`;
+  document.getElementById("kpi-r").textContent=nRows.toLocaleString();
+  document.getElementById("kpi-c").textContent=nCols;
+  document.getElementById("kpi-n").textContent=S.numericCols.length;
+  document.getElementById("kpi-t").textContent=S.textCols.length;
+}
+
+/* ═══ ANALYZE ═══ */
+function analyzeData() {
+  S.numericCols=[]; S.textCols=[]; S.dateCols=[]; S.uniqueVals={};
+  S.colStats=S.columns.map(col=>{
+    const vals=S.rows.map(r=>r[col]).filter(v=>v!==null&&v!==undefined&&v!=="");
+    const nulls=S.rows.length-vals.length;
+    let numCnt=0,dateCnt=0;
+    vals.forEach(v=>{ if(!isNaN(parseFloat(v))&&isFinite(v))numCnt++; else if(String(v).length>=6&&!isNaN(Date.parse(String(v))))dateCnt++; });
+    let type="Text";
+    if(vals.length&&numCnt/vals.length>0.8)type="Numeric";
+    else if(vals.length&&dateCnt/vals.length>0.7)type="Date";
+    if(type==="Numeric")S.numericCols.push(col);
+    else if(type==="Date")S.dateCols.push(col);
+    else{S.textCols.push(col);S.uniqueVals[col]=[...new Set(vals.map(v=>String(v)))].slice(0,80).sort();}
+    const nv=type==="Numeric"?vals.map(v=>parseFloat(v)):null;
+    return{name:col,type,nonNull:vals.length,nulls,sumOrUnique:nv?nv.reduce((a,b)=>a+b,0).toLocaleString(undefined,{maximumFractionDigits:2}):`${new Set(vals.map(v=>String(v))).size} unique`};
+  });
+}
+
+function renderAnalysis() {
+  document.getElementById("an-empty").style.display="none";
+  const c=document.getElementById("an-content"); c.style.display="block";
+  const tc={Numeric:"var(--teal)",Date:"var(--blue)",Text:"var(--gold)"};
+  document.getElementById("an-kpis").innerHTML=[
+    {l:"Records",v:S.rows.length.toLocaleString(),a:"var(--blue)"},
+    {l:"Numeric",v:S.numericCols.length,a:"var(--teal)"},
+    {l:"Text",v:S.textCols.length,a:"var(--gold)"},
+    {l:"Date",v:S.dateCols.length,a:"var(--blue)"},
+  ].map(({l,v,a})=>`<div class="kpi" style="border-top-color:${a}"><div class="kl">${l}</div><div class="kv" style="font-size:15px">${v}</div></div>`).join("");
+  document.getElementById("an-tbody").innerHTML=S.colStats.map(cs=>`<tr>
+    <td style="font-weight:600">${cs.name}</td>
+    <td><span class="col-badge" style="background:${tc[cs.type]}22;color:${tc[cs.type]};border:1px solid ${tc[cs.type]}44">${cs.type}</span></td>
+    <td>${cs.nonNull}</td>
+    <td style="color:${cs.nulls>0?"var(--red)":"var(--slateL)"}">${cs.nulls}</td>
+    <td>${cs.sumOrUnique}</td>
+  </tr>`).join("");
+}
+
+/* ═══ METHOD CARDS ═══ */
+function buildMethodCards() {
+  const g=document.getElementById("mc-grid"); g.innerHTML="";
+  METHODS.forEach(m=>{
+    const d=document.createElement("div"); d.className="mc"; d.id="mc-"+m.id;
+    d.innerHTML=`<div class="mc-top"><span class="mc-icon">${m.icon}</span><span class="mc-name">${m.label}</span><span class="mc-on">ON</span></div><div class="mc-short">${m.short}</div>`;
+    d.addEventListener("click",()=>toggleMethod(m.id)); g.appendChild(d);
+  });
+}
+function toggleMethod(id) {
+  const idx=S.activeMethods.indexOf(id);
+  if(idx>=0)S.activeMethods.splice(idx,1); else S.activeMethods.push(id);
+  document.getElementById("mc-"+id).classList.toggle("active",S.activeMethods.includes(id));
+  renderParams();
+}
+
+/* ═══ PARAMS ═══ */
+function renderParams() {
+  const needed=new Set();
+  S.activeMethods.forEach(id=>METHODS.find(m=>m.id===id)?.params.forEach(p=>needed.add(p)));
+  document.getElementById("d-sub").textContent=S.activeMethods.length?S.activeMethods.map(id=>METHODS.find(m=>m.id===id)?.label).join(", "):"Select methods above";
+  const panel=document.getElementById("params-panel");
+  if(!needed.size){panel.innerHTML=`<div style="padding:14px;text-align:center;color:var(--slateL);font-size:10.5px;background:var(--snow);border-radius:6px;border:1.5px dashed var(--mistD)">Select sampling methods above to configure parameters</div>`;return;}
+  let html="";
+  PARAM_GROUPS.forEach(grp=>{
+    const vis=grp.keys.filter(k=>needed.has(k)); if(!vis.length)return;
+    html+=`<div class="pg"><div class="pg-title" style="background:linear-gradient(90deg,${grp.color}18,transparent);color:${grp.color}">${grp.title}</div><div class="pg-fields">`;
+    vis.forEach(k=>{
+      const meta=PARAM_META[k];
+      html+=`<div><div class="fl">${meta.label}</div>`;
+      if(k==="numericCol") html+=mkSel("p-numericCol","numericCol",S.numericCols,S.params.numericCol,"— column —");
+      else if(k==="attrCol") html+=mkSel("p-attrCol","attrCol",S.textCols,S.params.attrCol,"— column —");
+      else if(k==="dateCol") html+=mkSel("p-dateCol","dateCol",S.dateCols,S.params.dateCol,"— column —");
+      else if(k==="attrVal") {
+        const o=S.params.attrCol?(S.uniqueVals[S.params.attrCol]||[]):[];
+        if(o.length) html+=mkSel("p-attrVal","attrVal",o,S.params.attrVal,"— value —");
+        else html+=`<input class="fi" id="p-attrVal" type="text" placeholder="${meta.placeholder||""}" value="${S.params.attrVal||""}" oninput="sp('attrVal',this.value)"/>`;
+      } else {
+        const t=meta.type==="date"?"date":meta.type==="number"?"number":"text";
+        html+=`<input class="fi" type="${t}" placeholder="${meta.placeholder||""}" value="${S.params[k]||""}" oninput="sp('${k}',this.value)"/>`;
+      }
+      html+=`</div>`;
+    });
+    html+=`</div></div>`;
+  });
+  panel.innerHTML=html;
+}
+function mkSel(id,key,opts,cur,ph){
+  let h=`<select class="fs${cur?' hv':''}" id="${id}" onchange="sp('${key}',this.value)"><option value="">${ph}</option>`;
+  opts.forEach(o=>h+=`<option value="${o}"${o===cur?" selected":""}>${o}</option>`);
+  return h+`</select>`;
+}
+function sp(key,val){S.params[key]=val;if(key==="attrCol"){S.params.attrVal="";renderParams();}}
+
+/* ═══ SAMPLING ═══ */
+function seededRng(seed){let s=(seed||Math.floor(Math.random()*99999))>>>0;return()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/0x100000000;};}
+function fy(arr,n,seed){const p=[...arr];const r=seededRng(seed);for(let i=p.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]];}return p.slice(0,Math.min(n,p.length));}
+function sys(arr,n){if(n>=arr.length)return[...arr];const iv=arr.length/n,st=Math.random()*iv;return Array.from({length:n},(_,i)=>arr[Math.min(Math.floor(st+i*iv),arr.length-1)]);}
+function mus(rows,col,n,seed){const v=rows.map(r=>Math.abs(parseFloat(r[col])||0));const t=v.reduce((a,b)=>a+b,0);if(!t)return fy(rows,n,seed);const iv=t/n;const r=seededRng(seed);const st=r()*iv;const res=[],seen=new Set();let cum=0;for(let i=0;i<rows.length&&res.length<n;i++){cum+=v[i];if(cum>=st+res.length*iv&&!seen.has(i)){res.push(rows[i]);seen.add(i);}}return res;}
+
+function runSampling() {
+  if(!S.rows.length){setStatus("Load data first","error");return;}
+  if(!S.activeMethods.length){setStatus("Select a sampling method","error");return;}
+  setStatus("Running…","loading");
+  document.getElementById("btn-run").disabled=true;
+  setTimeout(()=>{
+    try{
+      const p=S.params; let cands=[...S.rows];
+      if((p.dateFrom||p.dateTo)&&p.dateCol)cands=cands.filter(r=>{const v=new Date(r[p.dateCol]);if(isNaN(v))return true;if(p.dateFrom&&v<new Date(p.dateFrom))return false;if(p.dateTo&&v>new Date(p.dateTo))return false;return true;});
+      if((p.valueMin!==""||p.valueMax!=="")&&p.numericCol)cands=cands.filter(r=>{const v=parseFloat(r[p.numericCol]);if(isNaN(v))return false;if(p.valueMin!==""&&v<parseFloat(p.valueMin))return false;if(p.valueMax!==""&&v>parseFloat(p.valueMax))return false;return true;});
+      if(p.attrVal&&p.attrCol){const f=p.attrVal.split("|").map(s=>s.trim().toLowerCase());cands=cands.filter(r=>f.includes(String(r[p.attrCol]??"").toLowerCase()));}
+      S.filteredCount=cands.length;
+      const seen=new Set(),res=[],used=[];
+      const add=(rows,m)=>rows.forEach(r=>{const k=JSON.stringify(r);if(!seen.has(k)){seen.add(k);res.push({...r,_method:m});}});
+      const n=parseInt(p.sampleN)||30,nv=parseInt(p.nValue)||10;
+      const seed=parseInt(p.seed)||Math.floor(Math.random()*99999); S.sampleSeed=seed;
+      if(S.activeMethods.includes("random"))    {add(fy(cands,n,seed),"Random");    used.push("Random");}
+      if(S.activeMethods.includes("systematic")){add(sys(cands,n),"Systematic");     used.push("Systematic");}
+      if(S.activeMethods.includes("mus")&&p.numericCol){add(mus(cands,p.numericCol,n,seed),"MUS");used.push("MUS");}
+      if(S.activeMethods.includes("topN")&&p.numericCol){add([...cands].sort((a,b)=>(parseFloat(b[p.numericCol])||0)-(parseFloat(a[p.numericCol])||0)).slice(0,nv),"Top-N");used.push("Top-N");}
+      if(S.activeMethods.includes("bottomN")&&p.numericCol){add([...cands].sort((a,b)=>(parseFloat(a[p.numericCol])||0)-(parseFloat(b[p.numericCol])||0)).slice(0,nv),"Bottom-N");used.push("Bottom-N");}
+      if(S.activeMethods.includes("stratified")&&p.attrCol){const g={};cands.forEach(r=>{const k=String(r[p.attrCol]??"Other");(g[k]=g[k]||[]).push(r);});const np=Math.max(1,Math.floor(n/Object.keys(g).length));Object.entries(g).forEach(([k,a])=>add(fy(a,np,seed),`Strat[${k}]`));used.push("Stratified");}
+      if(S.activeMethods.includes("attribute")&&p.attrCol){add(fy(cands,n,seed+1),"Attribute");used.push("Attribute");}
+      if(S.activeMethods.includes("dateRange")&&p.dateCol){add(fy(cands,n,seed+2),"Date-Range");used.push("Date-Range");}
+      if(S.activeMethods.includes("valueRange")&&p.numericCol){add(fy(cands,n,seed+3),"Value-Range");used.push("Value-Range");}
+      S.sample=res; S.sampleMethods=used;
+      updateResultsUI();
+      document.getElementById("btn-exp").disabled=false;
+      document.getElementById("btn-run").disabled=false;
+      setStatus(`✓ ${res.length} records sampled via ${used.join(", ")}`, "success");
+      switchTab("results");
+    } catch(err){setStatus("Error: "+err.message,"error");document.getElementById("btn-run").disabled=false;}
+  },80);
+}
+
+function updateResultsUI(){
+  const rs=document.getElementById("rs"); rs.className="rs vis";
+  document.getElementById("rs-n").textContent=S.sample.length;
+  document.getElementById("rs-p").textContent=S.rows.length.toLocaleString();
+  document.getElementById("rs-cov").textContent=((S.sample.length/S.rows.length)*100).toFixed(1)+"%";
+  document.getElementById("rs-m").textContent=S.sampleMethods.join(", ");
+  // Results tab
+  document.getElementById("res-empty").style.display="none";
+  const rc=document.getElementById("res-content"); rc.style.display="flex"; rc.style.flexDirection="column";
+  document.getElementById("res-count").textContent=`${S.sample.length} records`;
+  document.getElementById("res-kpis").innerHTML=[
+    {l:"Sample",v:S.sample.length,a:"var(--green)"},
+    {l:"Population",v:S.rows.length.toLocaleString(),a:"var(--blue)"},
+    {l:"Coverage",v:((S.sample.length/S.rows.length)*100).toFixed(1)+"%",a:"var(--teal)"},
+    {l:"Pre-Filter",v:S.filteredCount,a:"var(--gold)"},
+  ].map(({l,v,a})=>`<div class="kpi" style="border-top-color:${a}"><div class="kl">${l}</div><div class="kv" style="font-size:14px">${v}</div></div>`).join("");
+  const cols=["_method",...S.columns.slice(0,6)];
+  document.getElementById("res-thead").innerHTML=`<th>#</th>`+cols.map(c=>`<th>${c==="_method"?"METHOD":c.toUpperCase()}</th>`).join("");
+  document.getElementById("res-tbody").innerHTML=S.sample.slice(0,200).map((r,i)=>`<tr><td style="color:var(--slateL);font-size:9px">${i+1}</td>${cols.map(c=>`<td class="${c==="_method"?"mc2":""}">${r[c]!==undefined?String(r[c]):""}</td>`).join("")}</tr>`).join("");
+}
+
+/* ═══ WRITE TO EXCEL SHEET ═══ */
+async function exportToNewSheet() {
+  if(!S.sample.length) return;
+  setStatus("Writing sample to Excel…","loading");
+  try {
+    await Excel.run(async ctx => {
+      // Remove existing sample sheet if present
+      const sheets=ctx.workbook.worksheets; sheets.load("items/name");
+      await ctx.sync();
+      const existing=sheets.items.find(s=>s.name==="IA_Sample");
+      if(existing) existing.delete();
+
+      // Create new sheet
+      const ws=sheets.add("IA_Sample");
+      ws.activate();
+
+      // Metadata header (rows 1-7)
+      const metaVals=[
+        ["IIA Audit Sampling Tool — Working Paper","","","",""],
+        ["Export Date",new Date().toLocaleString(),"","",""],
+        ["Sampling Methods",S.sampleMethods.join(", "),"","",""],
+        ["Population Size",S.rows.length,"","",""],
+        ["Sample Size",S.sample.length,"","",""],
+        ["Coverage %",((S.sample.length/S.rows.length)*100).toFixed(1)+"%","","",""],
+        ["Random Seed",S.sampleSeed||"N/A","","",""],
+        ["","","","",""],
+      ];
+      const metaRange=ws.getRangeByIndexes(0,0,metaVals.length,5);
+      metaRange.values=metaVals;
+
+      // Style title row
+      const titleRow=ws.getRangeByIndexes(0,0,1,5);
+      titleRow.format.fill.color="#0D1B2A"; titleRow.format.font.color="#FFFFFF"; titleRow.format.font.bold=true; titleRow.format.font.size=12;
+
+      // Data headers (row 9)
+      const cols=["_method",...S.columns];
+      const dataStartRow=metaVals.length;
+      const headerRange=ws.getRangeByIndexes(dataStartRow,0,1,cols.length);
+      headerRange.values=[cols.map(c=>c==="_method"?"Sampling Method":c)];
+      headerRange.format.fill.color="#1A2E45"; headerRange.format.font.color="#FFFFFF"; headerRange.format.font.bold=true;
+
+      // Data rows (batch write for performance)
+      const dataRows=S.sample.map(r=>cols.map(c=>r[c]!==undefined?r[c]:""));
+      const dataRange=ws.getRangeByIndexes(dataStartRow+1,0,dataRows.length,cols.length);
+      dataRange.values=dataRows;
+
+      // Auto-fit
+      ws.getUsedRange().format.autofitColumns();
+      await ctx.sync();
+      setStatus(`✓ Sample written to sheet "IA_Sample" (${S.sample.length} rows)`, "success");
+    });
+  } catch(err) { setStatus("Error writing to sheet: "+(err.message||err), "error"); }
+}
+
+/* ═══ CLEAR ═══ */
+function clearAll(){
+  S={rows:[],columns:[],numericCols:[],textCols:[],dateCols:[],uniqueVals:{},activeMethods:[],
+     params:{sampleN:"30",nValue:"10",seed:"",numericCol:"",attrCol:"",dateCol:"",attrVal:"",dateFrom:"",dateTo:"",valueMin:"",valueMax:""},
+     sample:[],sampleMethods:[],filteredCount:0,sampleSeed:0};
+  METHODS.forEach(m=>document.getElementById("mc-"+m.id)?.classList.remove("active"));
+  renderParams();
+  document.getElementById("btn-run").disabled=true; document.getElementById("btn-exp").disabled=true;
+  document.getElementById("src-info").className="src-info"; document.getElementById("src-info").textContent="No data loaded — click button below to read active sheet";
+  ["kpi-r","kpi-c","kpi-n","kpi-t"].forEach(id=>{document.getElementById(id).textContent="–";});
+  document.getElementById("rs").className="rs";
+  document.getElementById("an-empty").style.display=""; document.getElementById("an-content").style.display="none";
+  document.getElementById("res-empty").style.display=""; document.getElementById("res-content").style.display="none";
+  setStatus("Cleared — ready for a new sheet","idle");
+  switchTab("main");
+}
+</script>
+</body>
+</html>

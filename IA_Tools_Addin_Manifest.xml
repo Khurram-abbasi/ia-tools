@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp
+  xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
+  xsi:type="TaskPaneApp">
+
+  <!-- ═══ IDENTITY ═══ -->
+  <!-- IMPORTANT: Replace this GUID with a newly-generated one for production -->
+  <Id>A1B2C3D4-E5F6-7890-ABCD-EF1234567890</Id>
+  <Version>2.0.0.0</Version>
+  <ProviderName>Internal Audit Department</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+
+  <!-- ═══ DISPLAY INFO ═══ -->
+  <DisplayName DefaultValue="IA Sampling Tool"/>
+  <Description DefaultValue="IIA GAAS-compliant audit sampling tool with Random, Systematic, MUS, Top-N, Bottom-N, Attribute, Date-Range, Value-Range, and Stratified sampling methods."/>
+
+  <!-- ═══ ICONS ═══ -->
+  <!-- Replace these URLs with your hosted icon files after deployment -->
+  <IconUrl DefaultValue="https://YOUR-SERVER/ia-tools/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://YOUR-SERVER/ia-tools/assets/icon-80.png"/>
+  <SupportUrl DefaultValue="https://YOUR-SERVER/ia-tools/support"/>
+
+  <!-- ═══ APP DOMAINS (add your hosted domain here) ═══ -->
+  <AppDomains>
+    <AppDomain>https://YOUR-SERVER</AppDomain>
+  </AppDomains>
+
+  <!-- ═══ HOST CONFIGURATION ═══ -->
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+
+  <!-- ═══ REQUIREMENTS ═══ -->
+  <Requirements>
+    <Sets>
+      <Set Name="ExcelApi" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+
+  <!-- ═══ DEFAULT SETTINGS (fallback for older Office) ═══ -->
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html"/>
+  </DefaultSettings>
+
+  <!-- ═══ PERMISSIONS ═══ -->
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <!-- ═══ VERSION OVERRIDES — Custom Ribbon ═══ -->
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+
+          <!-- Function File (needed for ribbon commands) -->
+          <FunctionFile resid="Commands.Url"/>
+
+          <!-- ═══ EXTENSION POINT — Custom Tab ═══ -->
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <CustomTab id="IA.Tab">
+
+              <!-- Tab label shown in the Excel ribbon -->
+              <Label resid="TabLabel"/>
+
+              <!-- ── GROUP 1: Sampling Tools ── -->
+              <Group id="IA.Group.Sampling">
+                <Label resid="GroupSamplingLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+
+                <!-- Main button: Open Sampling Tool -->
+                <Control xsi:type="Button" id="IA.Btn.OpenSampling">
+                  <Label resid="Btn.OpenSampling.Label"/>
+                  <Supertip>
+                    <Title resid="Btn.OpenSampling.Title"/>
+                    <Description resid="Btn.OpenSampling.Desc"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SamplingTaskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+
+              </Group>
+
+              <!-- ── GROUP 2: Quick Actions ── -->
+              <Group id="IA.Group.Quick">
+                <Label resid="GroupQuickLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+
+                <!-- Quick: Random Sample -->
+                <Control xsi:type="Button" id="IA.Btn.QuickRandom">
+                  <Label resid="Btn.QuickRandom.Label"/>
+                  <Supertip>
+                    <Title resid="Btn.QuickRandom.Title"/>
+                    <Description resid="Btn.QuickRandom.Desc"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SamplingTaskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url.Random"/>
+                  </Action>
+                </Control>
+
+                <!-- Quick: Top 25 Transactions -->
+                <Control xsi:type="Button" id="IA.Btn.QuickTop25">
+                  <Label resid="Btn.QuickTop25.Label"/>
+                  <Supertip>
+                    <Title resid="Btn.QuickTop25.Title"/>
+                    <Description resid="Btn.QuickTop25.Desc"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SamplingTaskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url.Top25"/>
+                  </Action>
+                </Control>
+
+              </Group>
+
+              <!-- ── GROUP 3: Help ── -->
+              <Group id="IA.Group.Help">
+                <Label resid="GroupHelpLabel"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="IA.Btn.Guide">
+                  <Label resid="Btn.Guide.Label"/>
+                  <Supertip>
+                    <Title resid="Btn.Guide.Title"/>
+                    <Description resid="Btn.Guide.Desc"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>SamplingTaskpane</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url.Guide"/>
+                  </Action>
+                </Control>
+              </Group>
+
+            </CustomTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+
+    <!-- ═══ RESOURCES ═══ -->
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://YOUR-SERVER/ia-tools/assets/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://YOUR-SERVER/ia-tools/assets/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://YOUR-SERVER/ia-tools/assets/icon-80.png"/>
+      </bt:Images>
+
+      <bt:Urls>
+        <bt:Url id="Commands.Url"          DefaultValue="https://YOUR-SERVER/ia-tools/src/commands.html"/>
+        <bt:Url id="Taskpane.Url"          DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html"/>
+        <bt:Url id="Taskpane.Url.Random"   DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html?mode=random"/>
+        <bt:Url id="Taskpane.Url.Top25"    DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html?mode=topn"/>
+        <bt:Url id="Taskpane.Url.Guide"    DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html?tab=guide"/>
+      </bt:Urls>
+
+      <bt:ShortStrings>
+        <!-- Tab -->
+        <bt:String id="TabLabel"               DefaultValue="IA Tools"/>
+        <!-- Groups -->
+        <bt:String id="GroupSamplingLabel"     DefaultValue="Audit Sampling"/>
+        <bt:String id="GroupQuickLabel"        DefaultValue="Quick Sample"/>
+        <bt:String id="GroupHelpLabel"         DefaultValue="Help"/>
+        <!-- Buttons -->
+        <bt:String id="Btn.OpenSampling.Label" DefaultValue="Sampling Tool"/>
+        <bt:String id="Btn.QuickRandom.Label"  DefaultValue="Random Sample"/>
+        <bt:String id="Btn.QuickTop25.Label"   DefaultValue="Top 25"/>
+        <bt:String id="Btn.Guide.Label"        DefaultValue="User Guide"/>
+        <!-- Supertip Titles -->
+        <bt:String id="Btn.OpenSampling.Title" DefaultValue="Open IA Sampling Tool"/>
+        <bt:String id="Btn.QuickRandom.Title"  DefaultValue="Quick Random Sample"/>
+        <bt:String id="Btn.QuickTop25.Title"   DefaultValue="Quick Top 25 Transactions"/>
+        <bt:String id="Btn.Guide.Title"        DefaultValue="Open User Guide"/>
+      </bt:ShortStrings>
+
+      <bt:LongStrings>
+        <bt:String id="Btn.OpenSampling.Desc" DefaultValue="Open the full IIA Audit Sampling Tool with Random, Systematic, MUS, Top-N, Bottom-N, Attribute, Date-Range, Value-Range, and Stratified sampling methods."/>
+        <bt:String id="Btn.QuickRandom.Desc"  DefaultValue="Quickly take a random sample from the active sheet data using default settings."/>
+        <bt:String id="Btn.QuickTop25.Desc"   DefaultValue="Quickly extract the top 25 highest-value transactions from the active sheet."/>
+        <bt:String id="Btn.Guide.Desc"        DefaultValue="Open the step-by-step user guide for the IA Sampling Tool."/>
+      </bt:LongStrings>
+    </Resources>
+
+  </VersionOverrides>
+</OfficeApp>
