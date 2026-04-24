@@ -42,7 +42,7 @@
 
   <!-- ═══ DEFAULT SETTINGS (fallback for older Office) ═══ -->
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://YOUR-SERVER/ia-tools/src/taskpane.html"/>
+    <SourceLocation DefaultValue="https://Khurram-abbasi.github.io/ia-tools/src/taskpane.html"/>
   </DefaultSettings>
 
   <!-- ═══ PERMISSIONS ═══ -->
