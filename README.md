@@ -17,14 +17,11 @@ ia-tools-addin/
 
 ---
 
-## OPTION 1 — STANDALONE BROWSER APP
-### Simplest. No install. Works today.
-
 **How to use:**
-1. Double-click `IIA_Audit_Sampling_Tool.html`
-2. It opens in your default browser (Chrome, Edge, Firefox)
-3. Click "Upload File" to load your Excel or CSV data
-4. Select sampling methods, configure parameters, run, export
+This option creates a permanent **"IA Tools"** tab in the Excel ribbon with:
+- **Audit Sampling** group → full Sampling Tool button
+- **Quick Sample** group → instant Random Sample / Top 25 buttons
+- **Help** group → User Guide button
 
 **Distribution:**
 - Copy `IIA_Audit_Sampling_Tool.html` to a shared network drive
@@ -41,10 +38,6 @@ ia-tools-addin/
 ## OPTION 2 — EXCEL ADD-IN WITH "IA TOOLS" RIBBON
 ### Professional. Reads your active sheet. Writes results back to Excel.
 
-This option creates a permanent **"IA Tools"** tab in the Excel ribbon with:
-- **Audit Sampling** group → full Sampling Tool button
-- **Quick Sample** group → instant Random Sample / Top 25 buttons
-- **Help** group → User Guide button
 
 ### STEP 1: Host the Files on a Web Server
 
